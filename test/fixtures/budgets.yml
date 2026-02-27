@@ -1,0 +1,17 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  user: one
+  total_limit: 9.99
+  current_spent: 9.99
+  interval_step: 9.99
+  cycle_start_date: 2026-02-27
+  overspend_alert_sent: false
+
+two:
+  user: two
+  total_limit: 9.99
+  current_spent: 9.99
+  interval_step: 9.99
+  cycle_start_date: 2026-02-27
+  overspend_alert_sent: false

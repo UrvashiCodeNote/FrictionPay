@@ -1,0 +1,14 @@
+<% if budget.errors.any? %><p class="mt-3 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700"><%= budget.errors.full_messages.to_sentence %></p><% end %>
+<%= form_with model: [:admin, budget], class: "mt-4 space-y-3" do |f| %>
+  <div><%= f.label :user_id, class: "mb-1 block text-xs text-slate-500" %><%= f.collection_select :user_id, User.order(:email), :id, :email, {}, class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2 text-sm" %></div>
+  <div class="grid grid-cols-2 gap-3">
+    <div><%= f.label :total_limit, class: "mb-1 block text-xs text-slate-500" %><%= f.number_field :total_limit, step: 0.01, class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2 text-sm" %></div>
+    <div><%= f.label :current_spent, class: "mb-1 block text-xs text-slate-500" %><%= f.number_field :current_spent, step: 0.01, class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2 text-sm" %></div>
+  </div>
+  <div class="grid grid-cols-2 gap-3">
+    <div><%= f.label :interval_step, class: "mb-1 block text-xs text-slate-500" %><%= f.number_field :interval_step, step: 0.01, class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2 text-sm" %></div>
+    <div><%= f.label :cycle_start_date, class: "mb-1 block text-xs text-slate-500" %><%= f.date_field :cycle_start_date, class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2 text-sm" %></div>
+  </div>
+  <div><label class="text-xs text-slate-500"><%= f.check_box :overspend_alert_sent %> Overspend Alert Sent</label></div>
+  <div class="flex gap-2"><%= f.submit class: "rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white" %><%= link_to "Back", admin_budgets_path, class: "rounded-xl border px-4 py-2 text-sm font-semibold" %></div>
+<% end %>

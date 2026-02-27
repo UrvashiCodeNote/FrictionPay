@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= content_for(:title) || "FrictionPay" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
+    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              accent: {
+                50: "#f3f1ff",
+                100: "#e7e1ff",
+                200: "#d4c8ff",
+                300: "#baa4ff",
+                400: "#9e7cff",
+                500: "#8357f0",
+                600: "#6b43cf",
+                700: "#5835b2",
+                800: "#482f90",
+                900: "#3b1e8a"
+              },
+              primary: "#3b1e8a",
+              rose: {
+                50: "#f3f1ff",
+                100: "#e7e1ff",
+                200: "#d4c8ff",
+                300: "#baa4ff",
+                400: "#9e7cff",
+                500: "#8357f0",
+                600: "#6b43cf",
+                700: "#5835b2",
+                800: "#482f90",
+                900: "#3b1e8a"
+              },
+              amber: {
+                50: "#f3f1ff",
+                100: "#e7e1ff",
+                200: "#d4c8ff",
+                300: "#baa4ff",
+                400: "#9e7cff",
+                500: "#8357f0",
+                600: "#6b43cf",
+                700: "#5835b2",
+                800: "#482f90",
+                900: "#3b1e8a"
+              },
+              emerald: {
+                50: "#f3f1ff",
+                100: "#e7e1ff",
+                200: "#d4c8ff",
+                300: "#baa4ff",
+                400: "#9e7cff",
+                500: "#8357f0",
+                600: "#6b43cf",
+                700: "#5835b2",
+                800: "#482f90",
+                900: "#3b1e8a"
+              },
+              indigo: {
+                50: "#f3f1ff",
+                100: "#e7e1ff",
+                200: "#d4c8ff",
+                300: "#baa4ff",
+                400: "#9e7cff",
+                500: "#8357f0",
+                600: "#6b43cf",
+                700: "#5835b2",
+                800: "#482f90",
+                900: "#3b1e8a"
+              },
+              orange: {
+                50: "#f3f1ff",
+                100: "#e7e1ff",
+                200: "#d4c8ff",
+                300: "#baa4ff",
+                400: "#9e7cff",
+                500: "#8357f0",
+                600: "#6b43cf",
+                700: "#5835b2",
+                800: "#482f90",
+                900: "#3b1e8a"
+              },
+              yellow: {
+                50: "#f3f1ff",
+                100: "#e7e1ff",
+                200: "#d4c8ff",
+                300: "#baa4ff",
+                400: "#9e7cff",
+                500: "#8357f0",
+                600: "#6b43cf",
+                700: "#5835b2",
+                800: "#482f90",
+                900: "#3b1e8a"
+              },
+              "background-light": "#f6f6f8",
+              "background-dark": "#161220"
+            },
+            fontFamily: {
+              display: ["Inter", "sans-serif"]
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --shell-max: 1440px;
+      }
+      html, body {
+        overflow-x: hidden;
+      }
+      body {
+        min-height: 100dvh;
+      }
+      .app-shell {
+        width: 100%;
+        max-width: var(--shell-max);
+        margin-inline: auto;
+        padding-inline: clamp(24px, 2.8vw, 40px);
+      }
+      .form-control {
+        width: 100%;
+        border-radius: 0.75rem;
+        border: 1px solid rgb(226 232 240);
+        background: rgb(248 250 252);
+        padding: 0.625rem 0.75rem;
+        font-size: 0.875rem;
+      }
+      .form-control:focus {
+        outline: none;
+        border-color: rgb(59 30 138);
+        box-shadow: 0 0 0 3px rgba(59, 30, 138, 0.12);
+      }
+    </style>
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+  </head>
+
+  <body class="min-h-screen bg-gradient-to-b from-slate-50 via-background-light to-slate-100 font-display text-slate-900 pb-24 lg:pb-8">
+    <% if flash[:notice].present? || flash[:alert].present? %>
+      <div class="app-shell pt-4">
+        <% if flash[:notice].present? %>
+          <div class="mb-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"><%= flash[:notice] %></div>
+        <% end %>
+        <% if flash[:alert].present? %>
+          <div class="mb-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-700"><%= flash[:alert] %></div>
+        <% end %>
+      </div>
+    <% end %>
+    <%= yield %>
+  </body>
+</html>

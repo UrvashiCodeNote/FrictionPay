@@ -1,0 +1,45 @@
+<% notifications_count = current_user.notifications.where(read: false).count %>
+<% budget_limit = current_user.budget&.total_limit.to_f %>
+<% budget_spent = current_user.budget&.current_spent.to_f %>
+<% budget_remaining = [budget_limit - budget_spent, 0].max %>
+
+<aside class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-28">
+  <div class="mb-4 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 px-4 py-4 text-white">
+    <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-indigo-200">FrictionPay</p>
+    <h2 class="mt-1 text-lg font-bold">User Panel</h2>
+    <p class="mt-1 text-xs text-indigo-100"><%= current_user.name %></p>
+  </div>
+
+  <nav class="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:block lg:space-y-1.5 lg:overflow-visible lg:px-0">
+    <% items = [
+      [ "Dashboard", root_path, "dashboard", [ root_path ] ],
+      [ "Notifications", notifications_path, "notifications", [ notifications_path ] ],
+      [ "Profile", profile_path, "person", [ profile_path ] ],
+      [ "Edit Profile", edit_profile_path, "edit", [ edit_profile_path ] ]
+    ] %>
+    <% items.each do |label, path, icon, active_paths| %>
+      <% active = active_paths.any? { |active_path| request.path == active_path || request.path.start_with?("#{active_path}/") } %>
+      <%= link_to path, class: "flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition lg:w-full #{active ? 'bg-primary text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100'}" do %>
+        <span class="material-symbols-outlined text-base"><%= icon %></span>
+        <span class="truncate"><%= label %></span>
+        <% if label == "Notifications" && notifications_count.positive? %>
+          <span class="ml-1 rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white"><%= notifications_count %></span>
+        <% end %>
+      <% end %>
+    <% end %>
+  </nav>
+
+  <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+    <p class="text-[11px] uppercase tracking-wide text-slate-500">Budget left</p>
+    <p class="mt-1 text-sm font-bold text-slate-900"><%= number_to_currency(budget_remaining, unit: "₹", precision: 0) %></p>
+  </div>
+
+  <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+    <% if current_user.admin? %>
+      <%= link_to "Admin", admin_root_path, class: "rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-center font-semibold text-slate-700 hover:bg-slate-100" %>
+    <% else %>
+      <%= link_to "Home", root_path, class: "rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-center font-semibold text-slate-700 hover:bg-slate-100" %>
+    <% end %>
+    <%= button_to "Logout", logout_path, method: :delete, class: "w-full rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 font-semibold text-rose-700 hover:bg-rose-100" %>
+  </div>
+</aside>

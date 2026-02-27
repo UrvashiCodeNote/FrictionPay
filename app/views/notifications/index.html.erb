@@ -1,0 +1,55 @@
+<main class="app-shell py-6 lg:py-10">
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <div class="lg:col-span-3">
+      <%= render "shared/user_sidebar" %>
+    </div>
+
+    <div class="space-y-6 lg:col-span-9">
+      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.16em] text-slate-300">Alerts Center</p>
+            <h1 class="text-2xl font-bold tracking-tight">Notifications</h1>
+            <p class="text-xs text-slate-300">Every risk signal in one timeline.</p>
+          </div>
+          <%= link_to "Back to Dashboard", root_path, class: "rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/15" %>
+        </div>
+      </section>
+
+      <% grouped_counts = @notifications.group_by(&:notification_type).transform_values(&:size) %>
+      <section class="grid grid-cols-2 gap-4 md:grid-cols-5">
+        <div class="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"><p class="text-[11px] uppercase text-slate-500">Total</p><p class="mt-1 text-xl font-bold text-slate-900"><%= @pagination[:total_count] %></p></div>
+        <div class="rounded-2xl border border-rose-200 bg-rose-50 p-3 shadow-sm"><p class="text-[11px] uppercase text-rose-600">Overspending</p><p class="mt-1 text-xl font-bold text-rose-700"><%= grouped_counts.fetch("overspending", 0) %></p></div>
+        <div class="rounded-2xl border border-amber-200 bg-amber-50 p-3 shadow-sm"><p class="text-[11px] uppercase text-amber-700">Near Limit</p><p class="mt-1 text-xl font-bold text-amber-800"><%= grouped_counts.fetch("near_limit", 0) %></p></div>
+        <div class="rounded-2xl border border-orange-200 bg-orange-50 p-3 shadow-sm"><p class="text-[11px] uppercase text-orange-700">Impulse</p><p class="mt-1 text-xl font-bold text-orange-800"><%= grouped_counts.fetch("impulse", 0) %></p></div>
+        <div class="rounded-2xl border border-indigo-200 bg-indigo-50 p-3 shadow-sm"><p class="text-[11px] uppercase text-indigo-700">Recurring</p><p class="mt-1 text-xl font-bold text-indigo-800"><%= grouped_counts.fetch("recurring_subscription", 0) %></p></div>
+      </section>
+
+      <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <% if @notifications.any? %>
+          <div class="space-y-3">
+            <% @notifications.each do |notification| %>
+              <% tone_class = case notification.notification_type
+                 when "overspending" then "border-rose-200 bg-rose-50 text-rose-900"
+                 when "near_limit" then "border-amber-200 bg-amber-50 text-amber-900"
+                 when "impulse" then "border-orange-200 bg-orange-50 text-orange-900"
+                 when "recurring_subscription" then "border-indigo-200 bg-indigo-50 text-indigo-900"
+                 else "border-emerald-200 bg-emerald-50 text-emerald-900"
+                 end %>
+              <article class="rounded-2xl border px-4 py-3 <%= tone_class %>">
+                <div class="mb-1 flex items-center justify-between gap-2">
+                  <span class="rounded-md bg-white/70 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide"><%= notification.notification_type.humanize %></span>
+                  <p class="text-[11px] font-medium"><%= notification.created_at.strftime("%d %b %I:%M %p") %></p>
+                </div>
+                <p class="text-sm font-semibold"><%= notification.message %></p>
+              </article>
+            <% end %>
+          </div>
+          <%= render "shared/pagination", pagination: @pagination %>
+        <% else %>
+          <p class="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center text-sm text-slate-500">No notifications available yet.</p>
+        <% end %>
+      </section>
+    </div>
+  </div>
+</main>

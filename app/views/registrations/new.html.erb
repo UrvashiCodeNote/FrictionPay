@@ -1,0 +1,69 @@
+<main class="relative mx-auto w-full max-w-[1280px] px-4 py-8 lg:py-14">
+  <div class="grid grid-cols-1 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl lg:grid-cols-2">
+    <section class="relative hidden bg-slate-900 p-10 text-white lg:block">
+      <div class="absolute -top-10 left-10 size-32 rounded-full bg-primary/30 blur-xl"></div>
+      <div class="absolute -bottom-10 right-10 size-36 rounded-full bg-indigo-500/20 blur-xl"></div>
+      <div class="relative">
+        <p class="text-xs uppercase tracking-[0.22em] text-slate-300">Create Profile</p>
+        <h1 class="mt-4 text-4xl font-bold leading-tight">Set your budget once. Spend with confidence all month.</h1>
+        <ul class="mt-6 space-y-2 text-sm text-slate-200">
+          <li>• Quick UPI-style payment input</li>
+          <li>• Real-time budget health states</li>
+          <li>• Burn-rate and overspend guard</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="p-6 sm:p-8 lg:p-10">
+      <h2 class="text-2xl font-bold tracking-tight">Create Account</h2>
+      <p class="mt-1 text-sm text-slate-500">Start tracking your money in minutes</p>
+
+      <% if @user.errors.any? %>
+        <div class="mt-4 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700"><%= @user.errors.full_messages.to_sentence %></div>
+      <% end %>
+
+      <%= form_with model: @user, url: signup_path, class: "mt-6 space-y-4" do |f| %>
+        <div>
+          <%= f.label :name, class: "mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500" %>
+          <%= f.text_field :name, required: true, class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm" %>
+        </div>
+
+        <div>
+          <%= f.label :email, class: "mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500" %>
+          <%= f.email_field :email, required: true, class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm" %>
+        </div>
+
+        <div>
+          <%= f.label :upi_id, "UPI ID (optional)", class: "mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500" %>
+          <%= f.text_field :upi_id, placeholder: "yourname@bank", class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm" %>
+          <p class="mt-1 text-[11px] text-slate-500">Linking UPI ID helps you track online UPI spends inside FrictionPay.</p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <%= f.label :monthly_income, class: "mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500" %>
+            <%= f.number_field :monthly_income, step: 0.01, min: 1, required: true, class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm" %>
+          </div>
+          <div>
+            <%= f.label :spending_limit, class: "mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500" %>
+            <%= f.number_field :spending_limit, step: 0.01, min: 1, required: true, class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm" %>
+          </div>
+        </div>
+
+        <div>
+          <%= f.label :password, class: "mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500" %>
+          <%= f.password_field :password, required: true, class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm" %>
+        </div>
+
+        <div>
+          <%= f.label :password_confirmation, class: "mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500" %>
+          <%= f.password_field :password_confirmation, required: true, class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm" %>
+        </div>
+
+        <%= f.submit "Create Account", class: "w-full rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-primary/90" %>
+      <% end %>
+
+      <p class="mt-5 text-xs text-slate-500">Already have an account? <%= link_to "Login", login_path, class: "font-semibold text-primary" %></p>
+    </section>
+  </div>
+</main>

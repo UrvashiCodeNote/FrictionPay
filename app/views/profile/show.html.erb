@@ -1,0 +1,22 @@
+<main class="app-shell py-6 lg:py-10">
+  <div class="mx-auto w-full max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:p-8">
+    <div class="flex items-center justify-between">
+      <h1 class="text-2xl font-bold">My Profile</h1>
+      <div class="flex gap-2">
+        <%= link_to "Dashboard", root_path, class: "rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold" %>
+        <%= link_to "Edit", edit_profile_path, class: "rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white" %>
+      </div>
+    </div>
+
+    <% if flash[:notice] %><p class="mt-4 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-700"><%= flash[:notice] %></p><% end %>
+
+    <div class="mt-5 grid grid-cols-1 gap-3 text-sm">
+      <p><span class="font-semibold">Name:</span> <%= current_user.name %></p>
+      <p><span class="font-semibold">Email:</span> <%= current_user.email %></p>
+      <p><span class="font-semibold">UPI ID:</span> <%= current_user.upi_id.presence || "Not linked" %></p>
+      <p><span class="font-semibold">Role:</span> <%= current_user.role %></p>
+      <p><span class="font-semibold">Monthly Income:</span> <%= number_to_currency(current_user.monthly_income, unit: "₹", precision: 0) %></p>
+      <p><span class="font-semibold">Spending Limit:</span> <%= number_to_currency(current_user.spending_limit, unit: "₹", precision: 0) %></p>
+    </div>
+  </div>
+</main>

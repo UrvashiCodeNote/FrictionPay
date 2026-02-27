@@ -1,0 +1,459 @@
+<% content_for :head do %>
+  <%= javascript_tag nonce: true do %>
+    document.addEventListener("turbo:load", function () {
+      const amountInput = document.querySelector("[data-pay-guard='amount']");
+      const spendNow = document.querySelector("[data-pay-guard='spend-now']");
+      const remainingEl = document.querySelector("[data-pay-guard='remaining']");
+      const stateEl = document.querySelector("[data-pay-guard='state']");
+      const messageEl = document.querySelector("[data-pay-guard='message']");
+      const submitBtn = document.querySelector("[data-pay-guard='submit']");
+      const merchantInput = document.querySelector("[data-pay-guard='merchant']");
+      const overrideWrap = document.querySelector("[data-pay-guard='override-wrap']");
+      const overrideCheck = document.querySelector("[data-pay-guard='override-check']");
+      const quickAmountButtons = document.querySelectorAll("[data-pay-guard='quick-amount']");
+      const quickAmountRadios = document.querySelectorAll("[data-pay-guard='quick-radio']");
+      const upiAppRadios = document.querySelectorAll("[data-pay-guard='upi-app-radio']");
+      const selectedAppLabel = document.querySelector("[data-pay-guard='selected-app']");
+      const oneTapButtons = document.querySelectorAll("[data-pay-guard='one-tap']");
+      const confirmOverspendInput = document.querySelector("[data-pay-guard='confirm-overspend']");
+      const payForm = amountInput ? amountInput.closest("form") : null;
+      if (payForm && payForm.dataset.guardBound === "true") return;
+      if (payForm) payForm.dataset.guardBound = "true";
+
+      if (!amountInput || !spendNow || !remainingEl || !stateEl || !messageEl || !submitBtn) return;
+
+      const toCurrency = (value) => "₹" + Math.max(value, 0).toFixed(0);
+      const remainingBudget = parseFloat(amountInput.dataset.remaining || "0");
+      const alreadySpent = parseFloat(amountInput.dataset.spent || "0");
+      const totalLimit = parseFloat(amountInput.dataset.limit || "0");
+      const resetOverspendConfirmation = () => {
+        if (!confirmOverspendInput) return;
+        confirmOverspendInput.value = "0";
+        submitBtn.textContent = "Proceed to Pay";
+      };
+
+      const renderGuard = () => {
+        const amount = parseFloat(amountInput.value || "0");
+        const nextSpent = alreadySpent + (isNaN(amount) ? 0 : amount);
+        const nextRemaining = remainingBudget - (isNaN(amount) ? 0 : amount);
+        const usagePercent = totalLimit > 0 ? (nextSpent / totalLimit) * 100 : 0;
+        const selectedUpi = document.querySelector("[data-pay-guard='upi-app-radio']:checked");
+        if (selectedAppLabel && selectedUpi) selectedAppLabel.textContent = selectedUpi.value;
+        const merchantReady = merchantInput && merchantInput.value.trim().length >= 3;
+        oneTapButtons.forEach(function (button) {
+          button.disabled = !merchantReady;
+          button.classList.toggle("opacity-50", !merchantReady);
+          button.classList.toggle("cursor-not-allowed", !merchantReady);
+        });
+
+        spendNow.textContent = toCurrency(amount);
+        remainingEl.textContent = toCurrency(nextRemaining);
+
+        overrideWrap.classList.add("hidden");
+        overrideCheck.checked = false;
+        submitBtn.disabled = false;
+        submitBtn.classList.remove("opacity-50", "cursor-not-allowed");
+        resetOverspendConfirmation();
+
+        if (!amount || amount <= 0) {
+          stateEl.textContent = "Ready";
+          stateEl.className = "rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600";
+          messageEl.textContent = "Enter payment amount to get pre-spend warning.";
+          return;
+        }
+
+        if (nextRemaining < 0) {
+          stateEl.textContent = "Overspend Risk";
+          stateEl.className = "rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-700";
+          messageEl.textContent = "This payment crosses your limit by " + toCurrency(Math.abs(nextRemaining)) + ". Confirm to continue.";
+          overrideWrap.classList.remove("hidden");
+          submitBtn.disabled = true;
+          submitBtn.classList.add("opacity-50", "cursor-not-allowed");
+          return;
+        }
+
+        if (usagePercent >= 85) {
+          stateEl.textContent = "Critical Zone";
+          stateEl.className = "rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-700";
+          messageEl.textContent = "After this payment, budget usage will be " + usagePercent.toFixed(1) + "%. You are close to overspending.";
+          return;
+        }
+
+        if (usagePercent >= 60) {
+          stateEl.textContent = "Caution";
+          stateEl.className = "rounded-full bg-yellow-100 px-2.5 py-1 text-xs font-bold text-yellow-700";
+          messageEl.textContent = "After this payment, usage will be " + usagePercent.toFixed(1) + "%.";
+          return;
+        }
+
+        stateEl.textContent = "Safe";
+        stateEl.className = "rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-700";
+        messageEl.textContent = "Looks healthy. Remaining budget stays in green zone.";
+      };
+
+      amountInput.addEventListener("input", renderGuard);
+      if (merchantInput) merchantInput.addEventListener("input", renderGuard);
+      quickAmountButtons.forEach(function (button) {
+        button.addEventListener("click", function (event) {
+          event.preventDefault();
+          amountInput.value = button.dataset.value;
+          amountInput.dispatchEvent(new Event("input", { bubbles: true }));
+          if (merchantInput && !merchantInput.value) {
+            merchantInput.focus();
+          } else {
+            amountInput.focus();
+          }
+          renderGuard();
+        });
+      });
+      quickAmountRadios.forEach(function (radio) {
+        radio.addEventListener("change", function () {
+          if (!radio.checked) return;
+          amountInput.value = radio.value;
+          resetOverspendConfirmation();
+          amountInput.dispatchEvent(new Event("input", { bubbles: true }));
+          if (merchantInput && !merchantInput.value) {
+            merchantInput.focus();
+          }
+          renderGuard();
+        });
+      });
+      upiAppRadios.forEach(function (radio) {
+        radio.addEventListener("change", function () {
+          resetOverspendConfirmation();
+          renderGuard();
+        });
+      });
+      if (overrideCheck && overrideWrap) {
+        overrideCheck.addEventListener("change", function () {
+          if (overrideWrap.classList.contains("hidden")) return;
+          submitBtn.disabled = !overrideCheck.checked;
+          submitBtn.classList.toggle("opacity-50", submitBtn.disabled);
+          submitBtn.classList.toggle("cursor-not-allowed", submitBtn.disabled);
+        });
+      }
+      oneTapButtons.forEach(function (button) {
+        button.addEventListener("click", function () {
+          const quickValue = button.value || button.getAttribute("value");
+          if (quickValue) {
+            amountInput.value = quickValue;
+            amountInput.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        });
+      });
+
+      if (payForm) {
+        payForm.addEventListener("submit", function (event) {
+          const amount = parseFloat(amountInput.value || "0");
+          const nextSpent = alreadySpent + (isNaN(amount) ? 0 : amount);
+          const usagePercent = totalLimit > 0 ? (nextSpent / totalLimit) * 100 : 0;
+
+          if (nextSpent > totalLimit) {
+            const alreadyConfirmed = confirmOverspendInput && confirmOverspendInput.value === "1";
+            if (!alreadyConfirmed) {
+              event.preventDefault();
+              if (confirmOverspendInput) confirmOverspendInput.value = "1";
+              submitBtn.textContent = "Confirm Overspending Payment";
+              window.alert("Overspending alert: this payment crosses your budget. Tap pay once more to confirm.");
+              return;
+            }
+          } else if (usagePercent >= 85) {
+            window.alert("Warning: You are close to overspending after this payment.");
+          }
+        });
+      }
+
+      renderGuard();
+    });
+  <% end %>
+<% end %>
+
+<% unread_count = @notifications.count { |notification| !notification.read } %>
+<% spent = @burn_rate[:spent].to_f %>
+<% limit = @burn_rate[:total_limit].to_f %>
+<% remaining = @burn_rate[:remaining].to_f %>
+<% remaining_negative = remaining.negative? %>
+<% progress_percent = [@burn_rate[:percentage].to_f, 100].min %>
+<% progress_tone = @burn_rate[:percentage].to_f >= 100 ? "bg-rose-400" : @burn_rate[:percentage].to_f >= 85 ? "bg-amber-300" : "bg-emerald-300" %>
+<% guard_tone = remaining_negative ? "border-rose-200 bg-rose-50/80" : "border-slate-200 bg-slate-50" %>
+
+<header class="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+  <div class="app-shell flex items-center justify-between py-4 lg:py-5">
+    <div class="flex items-center gap-3">
+      <div class="size-10 rounded-2xl bg-primary text-white flex items-center justify-center shadow-lg shadow-primary/20">
+        <span class="material-symbols-outlined">shield</span>
+      </div>
+      <div>
+        <h1 class="text-lg font-bold tracking-tight">FrictionPay</h1>
+        <p class="text-xs text-slate-500"><%= current_user.name %> • Today <%= Date.current.strftime("%d %b %Y") %></p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <% if current_user.admin? %>
+        <%= link_to "Admin", admin_root_path, class: "hidden md:inline rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors" %>
+      <% end %>
+      <%= link_to notifications_path, class: "relative rounded-xl border border-slate-200 bg-slate-50 p-2 text-slate-700 hover:bg-slate-100 transition-colors" do %>
+        <span class="material-symbols-outlined">notifications</span>
+        <% if unread_count.positive? %>
+          <span class="absolute -top-1 -right-1 rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-semibold text-white"><%= unread_count %></span>
+        <% end %>
+      <% end %>
+      <%= link_to profile_path, class: "size-10 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center text-slate-700 text-xs font-bold hover:bg-slate-100 transition-colors" do %>
+        <% if current_user.avatar.attached? %>
+          <%= image_tag current_user.avatar, class: "h-full w-full object-cover", alt: "Profile photo" %>
+        <% else %>
+          <%= current_user.initials %>
+        <% end %>
+      <% end %>
+      <%= button_to "Logout", logout_path, method: :delete, class: "hidden md:inline rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition-colors" %>
+    </div>
+  </div>
+</header>
+
+<main class="app-shell py-6 lg:py-10">
+  <% if flash[:alert].present? || flash[:notice].present? %>
+    <div class="mb-4 space-y-2">
+      <% if flash[:alert].present? %>
+        <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-semibold text-rose-700">
+          <%= flash[:alert] %>
+        </div>
+      <% end %>
+      <% if flash[:notice].present? %>
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700">
+          <%= flash[:notice] %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <div class="lg:col-span-3">
+      <%= render "shared/user_sidebar" %>
+    </div>
+
+    <div class="space-y-6 lg:col-span-9">
+      <section class="relative overflow-hidden rounded-2xl border border-slate-800/10 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 text-white shadow-sm lg:p-8">
+        <div class="absolute -right-8 -top-8 size-36 rounded-full bg-white/10"></div>
+        <div class="absolute -bottom-16 right-16 size-44 rounded-full bg-white/5"></div>
+        <div class="relative grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
+          <div class="lg:col-span-8">
+            <p class="text-xs uppercase tracking-[0.18em] text-slate-300">Budget Snapshot</p>
+            <p class="mt-2 text-sm text-slate-300">Remaining Budget</p>
+            <p class="mt-2 text-4xl font-bold tracking-tight sm:text-5xl <%= remaining_negative ? 'text-rose-300' : 'text-white' %>"><%= number_to_currency(remaining, unit: "₹", precision: 0) %></p>
+            <div class="mt-5 grid grid-cols-1 gap-3 text-sm text-slate-200 sm:grid-cols-2">
+              <p>Spent: <span class="font-semibold text-white"><%= number_to_currency(spent, unit: "₹", precision: 0) %></span></p>
+              <p>Monthly limit: <span class="font-semibold text-white"><%= number_to_currency(limit, unit: "₹", precision: 0) %></span></p>
+            </div>
+            <div class="mt-6">
+              <div class="mb-2 flex items-center justify-between text-xs text-slate-300">
+                <span>Budget usage</span>
+                <span class="font-semibold"><%= @burn_rate[:percentage] %>%</span>
+              </div>
+              <div class="h-3 w-full overflow-hidden rounded-full bg-white/15">
+                <div class="h-full rounded-full <%= progress_tone %>" style="width: <%= progress_percent %>%;"></div>
+              </div>
+            </div>
+          </div>
+          <div class="lg:col-span-4">
+            <div class="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-sm">
+              <p class="text-xs uppercase tracking-wide text-slate-200">Status</p>
+              <% if remaining_negative %>
+                <p class="mt-2 text-xl font-bold text-rose-200">Overspent</p>
+                <p class="mt-1 text-sm text-rose-100">You are over by <%= number_to_currency(remaining.abs, unit: "₹", precision: 0) %>. Prioritize essentials only.</p>
+              <% else %>
+                <p class="mt-2 text-xl font-bold text-emerald-200">Within limit</p>
+                <p class="mt-1 text-sm text-slate-100"><%= pluralize(@burn_rate[:cycle_days_remaining], "day") %> left in this monthly cycle. Reminder every ₹500 spend.</p>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
+        <section class="h-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-4">
+          <div class="mb-4 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Budget Health</h2>
+            <span class="rounded-lg px-2 py-1 text-[11px] font-bold <%= "bg-#{@health[:css]}-100 text-#{@health[:css]}-700" %>"><%= @health[:badge] %></span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="size-12 rounded-xl <%= "bg-#{@health[:css]}-100 text-#{@health[:css]}-700" %> flex items-center justify-center">
+              <span class="material-symbols-outlined">monitor_heart</span>
+            </div>
+            <div>
+              <p class="text-xl font-bold"><%= @health[:label] %></p>
+              <p class="text-sm text-slate-500"><%= @health[:message] %></p>
+            </div>
+          </div>
+        </section>
+
+        <section id="update-budget" class="h-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-4">
+          <h2 class="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-500">Update Budget</h2>
+          <%= form_with model: @budget_form, url: budget_path, method: :patch, class: "space-y-4" do |f| %>
+            <div>
+              <%= f.label :monthly_income, "Monthly Income", class: "mb-1 block text-xs font-medium text-slate-500" %>
+              <%= f.number_field :monthly_income, step: 0.01, min: 1, class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm" %>
+            </div>
+            <div>
+              <%= f.label :spending_limit, "Spending Limit", class: "mb-1 block text-xs font-medium text-slate-500" %>
+              <%= f.number_field :spending_limit, step: 0.01, min: 1, class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm" %>
+            </div>
+            <%= f.submit "Save Budget", class: "w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary/90 cursor-pointer" %>
+          <% end %>
+        </section>
+
+        <section id="add-transaction" class="h-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-4">
+          <div class="mb-4 flex items-center justify-between">
+            <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">UPI Quick Pay</h2>
+            <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">Simulated</span>
+          </div>
+          <% if current_user.upi_id.present? %>
+            <p class="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-700">
+              UPI Linked: <%= current_user.upi_id %>
+            </p>
+          <% else %>
+            <p class="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-700">
+              Link UPI ID in Profile to track online expenses.
+            </p>
+          <% end %>
+          <%= form_with model: @transaction_form, url: expense_transactions_path, class: "space-y-4" do |f| %>
+        <%= hidden_field_tag :confirm_overspend, "0", data: { pay_guard: "confirm-overspend" } %>
+        <div>
+          <p class="mb-2 text-xs font-medium text-slate-500">Choose app</p>
+          <p class="mb-2 text-[11px] text-slate-500">Linked UPI ID: <span class="font-semibold text-slate-700"><%= current_user.upi_id.presence || "Not linked" %></span></p>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <label class="cursor-pointer">
+              <input type="radio" name="expense_transaction[source_app]" value="GPay" data-pay-guard="upi-app-radio" class="peer sr-only" checked>
+              <span class="block rounded-xl border border-slate-200 bg-slate-100 px-2 py-2 text-center font-semibold text-slate-700 peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white">GPay</span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="expense_transaction[source_app]" value="PhonePe" data-pay-guard="upi-app-radio" class="peer sr-only">
+              <span class="block rounded-xl border border-slate-200 bg-slate-100 px-2 py-2 text-center font-semibold text-slate-700 peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white">PhonePe</span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="expense_transaction[source_app]" value="Paytm" data-pay-guard="upi-app-radio" class="peer sr-only">
+              <span class="block rounded-xl border border-slate-200 bg-slate-100 px-2 py-2 text-center font-semibold text-slate-700 peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white">Paytm</span>
+            </label>
+          </div>
+        </div>
+        <div>
+          <%= f.label :merchant, "Pay to (UPI ID / Contact)", class: "mb-1 block text-xs font-medium text-slate-500" %>
+          <%= f.text_field :merchant, placeholder: "e.g. chai@upi or Swiggy", required: true, class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2 text-sm", data: { pay_guard: "merchant" } %>
+          <p class="mt-1 text-[11px] text-slate-500">Required: valid UPI ID or contact name</p>
+        </div>
+        <div>
+          <%= f.label :amount, "Amount", class: "mb-1 block text-xs font-medium text-slate-500" %>
+          <%= f.number_field :amount, placeholder: "0.00", step: 0.01, min: 0.01, class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2 text-sm", data: { pay_guard: "amount", remaining: remaining, spent: spent, limit: limit } %>
+        </div>
+        <div class="rounded-xl border p-3 <%= guard_tone %>">
+          <div class="mb-2 flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Pay Guard</p>
+            <span data-pay-guard="state" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">Ready</span>
+          </div>
+          <p class="text-xs text-slate-600">Using: <span data-pay-guard="selected-app" class="font-semibold text-slate-900">GPay</span></p>
+          <p class="text-xs text-slate-600">Pay now: <span data-pay-guard="spend-now" class="font-semibold text-slate-900">₹0</span></p>
+          <p class="text-xs text-slate-600">Budget left after payment: <span data-pay-guard="remaining" class="font-semibold text-slate-900"><%= number_to_currency(remaining, unit: "₹", precision: 0) %></span></p>
+          <p data-pay-guard="message" class="mt-2 text-xs text-slate-700">Enter payment amount to get pre-spend warning.</p>
+          <label data-pay-guard="override-wrap" class="mt-2 hidden flex items-start gap-2 text-xs text-rose-700">
+            <input data-pay-guard="override-check" type="checkbox" class="mt-0.5 rounded border-slate-300">
+            <span>I understand this payment crosses budget. Continue anyway.</span>
+          </label>
+        </div>
+        <%= f.submit "Proceed to Pay", class: "w-full rounded-xl bg-slate-900 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 cursor-pointer", data: { pay_guard: "submit" } %>
+      <% end %>
+
+          <div class="mt-4 border-t border-slate-100 pt-4">
+            <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-500">UPI SMS Sync</h3>
+            <p class="mt-1 text-[11px] text-slate-500">Paste UPI payment SMS/notification text to auto-track online expense.</p>
+            <%= form_with url: sync_upi_expense_transactions_path, method: :post, class: "mt-3 space-y-3" do %>
+              <textarea name="upi_message" rows="3" placeholder="Rs 500 paid to tea@okaxis via GPay..." class="w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2 text-xs"></textarea>
+              <select name="preferred_source_app" class="w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+                <option value="">Auto detect app</option>
+                <option value="GPay">GPay</option>
+                <option value="PhonePe">PhonePe</option>
+                <option value="Paytm">Paytm</option>
+              </select>
+              <button type="submit" class="w-full rounded-xl border border-slate-200 bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800">Sync From Message</button>
+            <% end %>
+          </div>
+        </section>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
+        <section class="h-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-8">
+          <div class="mb-4 flex items-center justify-between">
+            <h2 class="text-base font-bold">Recent Activity</h2>
+          </div>
+          <div class="space-y-3">
+            <% @transactions.each do |transaction| %>
+              <div class="flex items-center justify-between rounded-xl border border-slate-100 p-3.5">
+                <div class="flex items-center gap-3">
+                  <div class="size-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700 font-semibold text-sm">
+                    <%= (transaction.merchant.presence || "M")[0].upcase %>
+                  </div>
+                  <div>
+                    <p class="text-sm font-bold text-slate-900"><%= transaction.merchant.presence || "Manual Entry" %></p>
+                    <p class="text-xs text-slate-500">
+                      <%= transaction.occurred_at.strftime("%b %d, %Y %I:%M %p") %>
+                      <span class="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600"><%= transaction.source_app %></span>
+                    </p>
+                  </div>
+                </div>
+                <p class="text-sm font-bold text-rose-600">-<%= number_to_currency(transaction.amount, unit: "₹", precision: 0) %></p>
+              </div>
+            <% end %>
+          </div>
+        </section>
+
+        <section class="h-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-4">
+          <div class="mb-3 flex items-center justify-between">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">Alerts</h2>
+            <%= link_to "View all", notifications_path, class: "text-xs font-semibold text-primary" %>
+          </div>
+          <% if @burn_rate[:spent].to_f > @burn_rate[:total_limit].to_f %>
+            <div class="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
+              Alert: You are over budget. Stop non-essential payments.
+            </div>
+          <% elsif @burn_rate[:percentage].to_f >= 85 %>
+            <div class="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-700">
+              Warning: You are close to overspending.
+            </div>
+          <% end %>
+          <div class="space-y-2">
+            <% if @notifications.any? %>
+              <% @notifications.first(4).each do |notification| %>
+                <div class="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+                  <%= notification.message %>
+                </div>
+              <% end %>
+            <% else %>
+              <p class="text-sm text-slate-500">No alerts yet.</p>
+            <% end %>
+          </div>
+        </section>
+      </div>
+
+      <section class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
+        FrictionPay tracks expenses from manual entries and pasted UPI payment messages. Direct bank auto-sync is not enabled in this version.
+      </section>
+    </div>
+  </div>
+</main>
+
+<nav class="fixed bottom-0 left-0 right-0 border-t border-primary/10 bg-background-light/95 backdrop-blur-lg px-4 pb-6 pt-3 flex justify-around items-center z-50 lg:hidden">
+  <a class="flex flex-col items-center gap-1 text-primary" href="/">
+    <span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1">dashboard</span>
+    <p class="text-[10px] font-bold uppercase tracking-tighter">Home</p>
+  </a>
+  <a class="flex flex-col items-center gap-1 text-slate-400" href="#add-transaction">
+    <span class="material-symbols-outlined text-2xl">add_card</span>
+    <p class="text-[10px] font-bold uppercase tracking-tighter">Add</p>
+  </a>
+  <a class="flex flex-col items-center gap-1 text-slate-400" href="#update-budget">
+    <span class="material-symbols-outlined text-2xl">tune</span>
+    <p class="text-[10px] font-bold uppercase tracking-tighter">Budget</p>
+  </a>
+  <a class="flex flex-col items-center gap-1 text-slate-400" href="<%= notifications_path %>">
+    <span class="material-symbols-outlined text-2xl">notifications</span>
+    <p class="text-[10px] font-bold uppercase tracking-tighter">Alerts</p>
+  </a>
+</nav>

@@ -1,0 +1,15 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  name: Test User One
+  email: one@example.com
+  monthly_income: 50000
+  spending_limit: 20000
+  role: user
+
+two:
+  name: Test User Two
+  email: two@example.com
+  monthly_income: 60000
+  spending_limit: 25000
+  role: user

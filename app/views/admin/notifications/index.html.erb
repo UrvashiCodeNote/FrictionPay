@@ -1,0 +1,37 @@
+<div class="mx-auto w-full max-w-[1280px] px-4 py-8">
+  <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <h1 class="text-2xl font-bold tracking-tight">Notifications</h1>
+      <div class="flex flex-wrap gap-2">
+        <%= link_to "Admin Home", admin_root_path, class: "rounded-xl border px-3 py-2 text-xs font-semibold" %>
+        <%= link_to "New Notification", new_admin_notification_path, class: "rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-white" %>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto rounded-2xl border border-slate-200">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <tr><th class="px-3 py-3">ID</th><th class="px-3 py-3">User</th><th class="px-3 py-3">Type</th><th class="px-3 py-3">Message</th><th class="px-3 py-3">Actions</th></tr>
+        </thead>
+        <tbody class="bg-white">
+          <% @notifications.each do |n| %>
+            <tr class="border-t border-slate-100">
+              <td class="px-3 py-3"><%= n.id %></td>
+              <td class="px-3 py-3"><%= n.user.email %></td>
+              <td class="px-3 py-3"><span class="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold"><%= n.notification_type %></span></td>
+              <td class="px-3 py-3 text-slate-700"><%= n.message %></td>
+              <td class="px-3 py-3">
+                <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                  <%= link_to "Show", admin_notification_path(n), class: "text-primary" %>
+                  <%= link_to "Edit", edit_admin_notification_path(n), class: "text-primary" %>
+                  <%= button_to "Delete", admin_notification_path(n), method: :delete, form: { data: { turbo_confirm: "Delete notification?" } }, class: "text-rose-600" %>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <%= render "shared/pagination", pagination: @pagination %>
+  </section>
+</div>

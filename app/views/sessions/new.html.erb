@@ -1,0 +1,44 @@
+<main class="relative mx-auto w-full max-w-[1280px] px-4 py-8 lg:py-14">
+  <div class="grid grid-cols-1 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl lg:grid-cols-2">
+    <section class="relative hidden bg-gradient-to-br from-primary via-indigo-800 to-indigo-950 p-10 text-white lg:block">
+      <div class="absolute -top-8 -right-8 size-40 rounded-full bg-white/10"></div>
+      <div class="absolute -bottom-10 left-8 size-44 rounded-full bg-white/5"></div>
+      <div class="relative">
+        <p class="text-xs uppercase tracking-[0.22em] text-indigo-200">FrictionPay</p>
+        <h1 class="mt-4 text-4xl font-bold leading-tight">Control your spending before it controls you.</h1>
+        <p class="mt-4 text-sm text-indigo-100">Login to continue your monthly budget journey with live spend guard and smarter payment decisions.</p>
+      </div>
+    </section>
+
+    <section class="p-6 sm:p-8 lg:p-10">
+      <h2 class="text-2xl font-bold tracking-tight">Welcome Back</h2>
+      <p class="mt-1 text-sm text-slate-500">Login to your FrictionPay account</p>
+
+      <% if flash[:notice] %>
+        <p class="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-700"><%= flash[:notice] %></p>
+      <% end %>
+      <% if flash[:alert] %>
+        <p class="mt-4 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700"><%= flash[:alert] %></p>
+      <% end %>
+
+      <%= form_with url: login_path, scope: :session, class: "mt-6 space-y-4" do |f| %>
+        <div>
+          <%= f.label :email, class: "mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500" %>
+          <%= f.email_field :email, required: true, autofocus: true, class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm" %>
+        </div>
+
+        <div>
+          <%= f.label :password, class: "mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500" %>
+          <%= f.password_field :password, required: true, class: "w-full rounded-xl border-slate-200 bg-slate-50 px-3 py-2.5 text-sm" %>
+        </div>
+
+        <%= f.submit "Login", class: "w-full rounded-xl bg-slate-900 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800" %>
+      <% end %>
+
+      <div class="mt-5 flex items-center justify-between text-xs">
+        <%= link_to "Create account", signup_path, class: "font-semibold text-primary" %>
+        <%= link_to "Forgot password?", new_password_reset_path, class: "font-semibold text-primary" %>
+      </div>
+    </section>
+  </div>
+</main>
